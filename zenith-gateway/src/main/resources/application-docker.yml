@@ -1,0 +1,23 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: zenith-nacos:8848
+      config:
+        server-addr: zenith-nacos:8848
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:3000"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+  data:
+    redis:
+      host: zenith-redis
+
+management:
+  zipkin:
+    tracing:
+      endpoint: http://zenith-zipkin:9411/api/v2/spans

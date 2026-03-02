@@ -1,0 +1,82 @@
+spring:
+  application:
+    name: zenith-service-order
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yml
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+      config:
+        server-addr: localhost:8848
+        file-extension: yml
+    openfeign:
+      circuitbreaker:
+        enabled: true
+  datasource:
+    url: jdbc:mysql://localhost:3306/zenith_order?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: admin
+    password: admin
+  threads:
+    virtual:
+      enabled: true
+      
+# Resilience4j 配置
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10                  # 统计最近 10 次调用
+        failure-rate-threshold: 50               # 失败率 >50% 就熔断
+        wait-duration-in-open-state: 30s         # 熔断后等 30 秒再试探
+        permitted-number-of-calls-in-half-open-state: 3  # 试探时放 3 个请求
+        slow-call-duration-threshold: 3s         # 超过 3 秒算"慢调用"
+        slow-call-rate-threshold: 80             # 慢调用率 >80% 也熔断
+    instances:
+      inventoryCircuitBreaker:
+        base-config: default                     # 用上面的 default 配置
+
+  retry:
+    configs:
+      default:
+        max-attempts: 3                          # 最多重试 3 次
+        wait-duration: 1s                        # 每次等 1 秒
+    instances:
+      inventoryRetry:
+        base-config: default
+
+server:
+  port: 8083
+
+# 链路追踪
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html

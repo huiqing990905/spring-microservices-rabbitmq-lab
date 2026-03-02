@@ -1,0 +1,9 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: zenith-nacos:8848
+      config:
+        server-addr: zenith-nacos:8848
+  datasource:
+    url: jdbc:mysql://zenith-mysql:3306/zenith_product?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC

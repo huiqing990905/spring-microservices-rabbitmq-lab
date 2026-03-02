@@ -1,0 +1,266 @@
+services:
+  # ─── Infrastructure ──────────────────────────────────────
+
+  nacos:
+    image: nacos/nacos-server:v2.3.2
+    platform: linux/amd64
+    container_name: zenith-nacos
+    environment:
+      - MODE=standalone
+      - JVM_XMS=256m
+      - JVM_XMX=256m
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "9849:9849"
+    networks:
+      - zenith-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mysql:
+    image: mysql:8.0
+    container_name: zenith-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+    command: --default-authentication-plugin=mysql_native_password
+             --character-set-server=utf8mb4
+             --collation-server=utf8mb4_unicode_ci
+    networks:
+      - zenith-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.0-alpine
+    container_name: zenith-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - zenith-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: zenith-rabbitmq
+    ports:
+      - "15672:15672"
+      - "5672:5672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=admin
+    networks:
+      - zenith-network
+    restart: unless-stopped
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: zenith-zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  # ─── Backend Services ────────────────────────────────────
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: zenith-gateway
+    container_name: zenith-gateway
+    ports:
+      - "9000:9000"
+    environment:
+      - SERVER_PORT=9000
+    depends_on:
+      nacos:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  service-user:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: zenith-service-user
+    container_name: zenith-service-user
+    ports:
+      - "8081:8081"
+    environment:
+      - SERVER_PORT=8081
+    depends_on:
+      nacos:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  service-product:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: zenith-service-product
+    container_name: zenith-service-product
+    ports:
+      - "8082:8082"
+    environment:
+      - SERVER_PORT=8082
+    volumes:
+      - product-uploads:/app/uploads
+    depends_on:
+      nacos:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  service-order:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: zenith-service-order
+    container_name: zenith-service-order
+    ports:
+      - "8083:8083"
+    environment:
+      - SERVER_PORT=8083
+    depends_on:
+      nacos:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  service-payment:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: zenith-service-payment
+    container_name: zenith-service-payment
+    ports:
+      - "8084:8084"
+    environment:
+      - SERVER_PORT=8084
+    depends_on:
+      nacos:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  service-inventory:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: zenith-service-inventory
+    container_name: zenith-service-inventory
+    ports:
+      - "8085:8085"
+    environment:
+      - SERVER_PORT=8085
+    depends_on:
+      nacos:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  service-cart:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: zenith-service-cart
+    container_name: zenith-service-cart
+    ports:
+      - "8086:8086"
+    environment:
+      - SERVER_PORT=8086
+    depends_on:
+      nacos:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+  # ─── Frontend ────────────────────────────────────────────
+
+  web:
+    build:
+      context: ../zenith-web
+      dockerfile: Dockerfile
+    container_name: zenith-web
+    ports:
+      - "3000:3000"
+    environment:
+      - GATEWAY_URL=http://gateway:9000
+    depends_on:
+      - gateway
+    networks:
+      - zenith-network
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  redis-data:
+  rabbitmq-data:
+  product-uploads:
+
+networks:
+  zenith-network:
+    driver: bridge

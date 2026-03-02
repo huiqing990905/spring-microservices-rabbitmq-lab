@@ -1,0 +1,16 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: zenith-nacos:8848
+      config:
+        server-addr: zenith-nacos:8848
+  datasource:
+    url: jdbc:mysql://zenith-mysql:3306/zenith_payment?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+  rabbitmq:
+    host: zenith-rabbitmq
+
+management:
+  zipkin:
+    tracing:
+      endpoint: http://zenith-zipkin:9411/api/v2/spans

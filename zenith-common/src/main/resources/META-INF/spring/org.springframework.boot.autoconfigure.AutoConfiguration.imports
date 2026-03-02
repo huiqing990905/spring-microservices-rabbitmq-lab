@@ -1,0 +1,2 @@
+com.zenith.common.config.JpaAuditAutoConfiguration
+com.zenith.common.config.RabbitMqAutoConfiguration

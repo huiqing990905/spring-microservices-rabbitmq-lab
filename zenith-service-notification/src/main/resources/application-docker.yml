@@ -1,0 +1,14 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: zenith-nacos:8848
+      config:
+        server-addr: zenith-nacos:8848
+  rabbitmq:
+    host: zenith-rabbitmq
+
+management:
+  zipkin:
+    tracing:
+      endpoint: http://zenith-zipkin:9411/api/v2/spans

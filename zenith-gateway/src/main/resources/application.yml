@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: zenith-gateway
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yml
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+      config:
+        server-addr: localhost:8848
+        file-extension: yml
+    gateway:
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: 20
+            redis-rate-limiter.burstCapacity: 40
+            redis-rate-limiter.requestedTokens: 1
+            key-resolver: "#{@ipKeyResolver}"
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:3000"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        # 用户服务
+        - id: user-service
+          uri: lb://zenith-service-user
+          predicates:
+            - Path=/api/auth/**
+
+        # 管理后台 - 用户管理
+        - id: admin-user-service
+          uri: lb://zenith-service-user
+          predicates:
+            - Path=/api/admin/users/**
+
+        # 商品服务
+        - id: product-service
+          uri: lb://zenith-service-product
+          predicates:
+            - Path=/api/products/**
+
+        # 订单服务
+        - id: order-service
+          uri: lb://zenith-service-order
+          predicates:
+            - Path=/api/orders/**
+
+        # 支付服务
+        - id: payment-service
+          uri: lb://zenith-service-payment
+          predicates:
+            - Path=/api/payments/**
+
+        # 购物车服务
+        - id: cart-service
+          uri: lb://zenith-service-cart
+          predicates:
+            - Path=/api/cart/**
+
+        # 库存服务
+        - id: inventory-service
+          uri: lb://zenith-service-inventory
+          predicates:
+            - Path=/api/inventory/**
+
+  codec:
+    max-in-memory-size: 10MB
+
+server:
+  port: 9000
+
+jwt:
+  secret: mySecretKeyForJWTwhichShouldBeLongEnough123456789012345678901234
+
+# 链路追踪
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"

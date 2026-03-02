@@ -1,0 +1,12 @@
+.git
+.gitignore
+*.md
+.idea
+*.iml
+**/target
+**/node_modules
+**/.next
+**/uploads
+docker/mysql/data
+docker/redis/data
+rabbitmq-playground
