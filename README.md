@@ -33,6 +33,75 @@ It is built for architecture practice, service-to-service communication, event-d
 - `zenith-common` - shared constants, result model, common config
 - `zenith-web` - Next.js frontend
 
+## Architecture Diagram
+
+```mermaid
+flowchart LR
+    user[User Browser]
+    web[Next.js Frontend<br/>zenith-web]
+    gw[API Gateway<br/>zenith-gateway]
+    nacos[Nacos<br/>Service Discovery + Config]
+    zipkin[Zipkin]
+    rabbit[RabbitMQ]
+    redis[Redis]
+
+    subgraph core[Core Services]
+      su[zenith-service-user]
+      sp[zenith-service-product]
+      sc[zenith-service-cart]
+      so[zenith-service-order]
+      si[zenith-service-inventory]
+      pay[zenith-service-payment]
+      sn[zenith-service-notification]
+    end
+
+    subgraph db[Databases]
+      mysqlUser[(MySQL<br/>zenith_user)]
+      mysqlProduct[(MySQL<br/>zenith_product)]
+      mysqlOrder[(MySQL<br/>zenith_order)]
+      mysqlPayment[(MySQL<br/>zenith_payment)]
+      mysqlInv[(MySQL<br/>zenith_inventory)]
+    end
+
+    user --> web --> gw
+    gw --> su
+    gw --> sp
+    gw --> sc
+    gw --> so
+    gw --> si
+    gw --> pay
+
+    su --> mysqlUser
+    sp --> mysqlProduct
+    so --> mysqlOrder
+    pay --> mysqlPayment
+    si --> mysqlInv
+    sc --> redis
+
+    so --> rabbit
+    pay --> rabbit
+    rabbit --> so
+    rabbit --> sn
+
+    gw -. discover/config .- nacos
+    su -. discover/config .- nacos
+    sp -. discover/config .- nacos
+    sc -. discover/config .- nacos
+    so -. discover/config .- nacos
+    si -. discover/config .- nacos
+    pay -. discover/config .- nacos
+    sn -. discover/config .- nacos
+
+    gw -. traces .-> zipkin
+    su -. traces .-> zipkin
+    sp -. traces .-> zipkin
+    sc -. traces .-> zipkin
+    so -. traces .-> zipkin
+    si -. traces .-> zipkin
+    pay -. traces .-> zipkin
+    sn -. traces .-> zipkin
+```
+
 ## Quick Start
 
 ### Option A: Start all backend services locally
